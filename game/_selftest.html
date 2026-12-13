@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>running</title></head>
+<body>
+  <canvas id="canvas"></canvas>
+  <pre id="out"></pre>
+
+  <script src="../scripts/processing.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/art2.js"></script>
+  <script src="js/art3.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/areas.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/chests.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/quests.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/intro.js"></script>
+  <script src="js/merge.js"></script>
+  <script src="js/boat.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/cape_point.js"></script>
+  <script src="js/lost_hope.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+  RPG.start("canvas");
+
+  setTimeout(function () {
+    var G = RPG.state;
+    var lines = [], fails = 0;
+    function ok(cond, msg) {
+      lines.push((cond ? "PASS  " : "FAIL  ") + msg);
+      if (!cond) { fails++; }
+    }
+
+    var W = G.AREAS["World"];
+
+    // put the player at a world position, and read where they are
+    function camFor(px, py) { return [G.p.x - px, G.p.y - py]; }
+    function standAt(px, py) {
+      var c = camFor(px, py);
+      return G.can_stand(W, c[0], c[1]);
+    }
+    function moveTo(px, py) {
+      var c = camFor(px, py);
+      G.graphics_X = c[0]; G.graphics_Y = c[1];
+    }
+
+    // somewhere clear of walls that touches box b, on foot
+    function reachable(b) {
+      for (var px = b.x - 70; px < b.x + b.w + 70; px += 5) {
+        for (var py = b.y - 80; py < b.y + b.h + 80; py += 5) {
+          var c = camFor(px, py);
+          if (G.can_stand(W, c[0], c[1]) && G.overlaps(c[0], c[1], b)) { return true; }
+        }
+      }
+      return false;
+    }
+
+    // Flood the walkable (or sailable) world on a grid, from a start point.
+    // Returns a lookup of reached cells.
+    function flood(sx, sy, afloat) {
+      var STEP = 25, X0 = -1300, Y0 = -900, X1 = 3000, Y1 = 3000;
+      var wasRiding = G.riding;
+      G.riding = !!afloat;
+      var seen = {}, queue = [[Math.round(sx / STEP) * STEP, Math.round(sy / STEP) * STEP]];
+      var count = 0;
+      while (queue.length && count < 60000) {
+        var cur = queue.pop();
+        var key = cur[0] + "," + cur[1];
+        if (seen[key]) { continue; }
+        if (cur[0] < X0 || cur[0] > X1 || cur[1] < Y0 || cur[1] > Y1) { continue; }
+        if (!standAt(cur[0], cur[1])) { continue; }
+        seen[key] = true;
+        count++;
+        queue.push([cur[0] + STEP, cur[1]]);
+        queue.push([cur[0] - STEP, cur[1]]);
+        queue.push([cur[0], cur[1] + STEP]);
+        queue.push([cur[0], cur[1] - STEP]);
+      }
+      G.riding = wasRiding;
+      seen.__count = count;
+      seen.has = function (x, y) {
+        for (var dx = -STEP; dx <= STEP; dx += STEP) {
+          for (var dy = -STEP; dy <= STEP; dy += STEP) {
+            var k = (Math.round((x + dx) / STEP) * STEP) + "," +
+                    (Math.round((y + dy) / STEP) * STEP);
+            if (seen[k]) { return true; }
+          }
+        }
+        return false;
+      };
+      return seen;
+    }
+
+    // ---- 1. one world, assembled ---------------------------------------
+    ok(!!W, "the world area exists");
+    ok(!G.AREAS["Game"] && !G.AREAS["Cape Point"] && !G.AREAS["Lost Hope"],
+       "the three separate areas are gone");
+    ok(G.REGIONS.length === 3, "three regions were merged (" + G.REGIONS.length + ")");
+    ok(W.props.length > 500, "the world holds " + W.props.length + " props");
+    ok(!W.doors, "there are no teleport doors left");
+
+    var maxSlot = -1, fname;
+    for (fname in G.FOES) { maxSlot = Math.max(maxSlot, G.FOES[fname].slot); }
+    ok(G.enemy_health.length > maxSlot, "enemy_health covers all foe slots");
+    ok(G.dead.length > maxSlot, "dead[] covers all foe slots");
+
+    // ---- 2. props all resolve, and all can be culled -------------------
+    var seenF = {}, k, it;
+    for (k = 0; k < W.props.length; k++) {
+      it = W.props[k];
+      if (seenF[it.f]) { continue; }
+      seenF[it.f] = true;
+      ok(typeof G[it.f] === "function", "prop '" + it.f + "' exists");
+      ok(G.FOOT[it.f] !== undefined || it.z, "prop '" + it.f + "' has a foot line");
+      ok(G.EXT[it.f] !== undefined, "prop '" + it.f + "' has an art extent, so it can be culled");
+      if (it.foe) { ok(!!G.FOES[it.foe], "prop foe '" + it.foe + "' is in FOES"); }
+    }
+
+    // ---- 3. you start somewhere you can stand --------------------------
+    ok(G.can_stand(W, G.graphics_X, G.graphics_Y), "the starting camera is standable");
+    for (var rn in G.ARRIVE) {
+      ok(standAt(G.ARRIVE[rn][0], G.ARRIVE[rn][1]), rn + ": its arrival point is standable");
+    }
+
+    // ---- 4. the sea is sea ---------------------------------------------
+    ok(!standAt(1200, 1800), "you cannot walk out into the channel");
+    ok(!standAt(1200, 1500), "nor across the north of the channel");
+    ok(standAt(900, 1790), "but you can walk out along the Cape Point dock");
+    ok(standAt(1700, 1920), "and along the Lost Hope dock");
+    ok(standAt(-500, 1995), "and out along the west wharf");
+    ok(standAt(1900, 600), "the far side of the river is land");
+    ok(!standAt(1520, 400), "the river itself is not crossable");
+    ok(standAt(1520, 680), "except at the bridge");
+    ok(standAt(305, 1300), "the road south is walkable");
+    ok(!standAt(600, 1300), "the ground either side of it is not");
+
+    // ---- 5. you can actually get everywhere ----------------------------
+    (function () {
+      var onFoot = flood(G.ARRIVE["Fondasia"][0], G.ARRIVE["Fondasia"][1], false);
+      ok(onFoot.__count > 500, "walking from Fondasia reaches " + onFoot.__count + " cells");
+      ok(onFoot.has(G.ARRIVE["Cape Point"][0], G.ARRIVE["Cape Point"][1]),
+         "you can WALK from Fondasia to Cape Point");
+      ok(onFoot.has(900, 1790), "and on out to the Cape Point dock");
+      ok(!onFoot.has(G.ARRIVE["Lost Hope"][0], G.ARRIVE["Lost Hope"][1]),
+         "but you cannot walk to the island - that needs the boat");
+
+      var afloat = flood(950, 1790, true);
+      ok(afloat.has(1700, 1920), "you can SAIL from the Cape Point dock to Lost Hope");
+      ok(afloat.has(-500, 1995), "and right round the cape to the west wharf");
+      ok(!afloat.has(400, 700), "the boat cannot sail onto Fondasia");
+
+      var island = flood(G.ARRIVE["Lost Hope"][0], G.ARRIVE["Lost Hope"][1], false);
+      ok(island.has(1850, 2040), "ashore on the island you can reach the Hermit");
+      ok(island.has(2500, 1950), "and the crypt in the island's east");
+      ok(island.has(2600, 2250), "and the altar beyond it");
+      ok(!island.has(G.ARRIVE["Cape Point"][0], G.ARRIVE["Cape Point"][1]),
+         "and cannot walk home from it");
+    }());
+
+    // ---- 6. the boat ----------------------------------------------------
+    (function () {
+      G.riding = false; G.boat_at = 0;
+
+      moveTo(400, 700);                       // inland
+      ok(G.dock_under() === -1, "no dock prompt in the middle of Fondasia");
+      ok(G.boat_prompt() === "", "and no boat prompt either");
+
+      moveTo(900, 1790);                      // the Cape Point dock
+      ok(G.dock_under() === 0, "standing on the Cape Point dock");
+      ok(G.boat_prompt().indexOf("take the boat") >= 0, "the boat offers itself");
+
+      G.boat_toggle();
+      ok(G.riding === true, "E takes the boat");
+      ok(G.boat_at === -1, "and the boat is no longer moored");
+      ok(G.moored_boat_prop() === null, "so no moored boat is drawn");
+
+      moveTo(1200, 1800);                     // out in the channel
+      ok(G.can_stand(W, G.graphics_X, G.graphics_Y), "the boat floats on the channel");
+      ok(G.boat_prompt() === "", "nothing to do in open water");
+
+      moveTo(1700, 1920);                     // alongside the island
+      ok(G.boat_prompt().indexOf("come ashore") >= 0, "the island dock offers a landing");
+      G.boat_toggle();
+      ok(G.riding === false, "E puts you ashore");
+      ok(G.boat_at === 2, "and the boat is moored at Lost Hope");
+      ok(G.moored_boat_prop() !== null, "which is where it is now drawn");
+
+      moveTo(900, 1790);                      // back at the far dock, on foot
+      ok(G.boat_prompt().indexOf("moored at Lost Hope") >= 0,
+         "the boat is not here any more, and says so");
+      ok(G.riding === false, "and you cannot board what is not there");
+      G.boat_toggle();
+      ok(G.riding === false, "pressing E does nothing without the boat");
+
+      G.boat_at = 0; G.riding = false;
+      moveTo(G.ARRIVE["Fondasia"][0], G.ARRIVE["Fondasia"][1]);
+    }());
+
+    // ---- 7. nothing off screen is drawn ---------------------------------
+    (function () {
+      moveTo(520, 215);                        // in Fondasia
+      var ox = G.graphics_X, oy = G.graphics_Y;
+      var drawn = 0, offscreen = 0;
+      for (var k = 0; k < W.props.length; k++) {
+        var it = W.props[k];
+        var e = G.prop_ext(it);
+        if (G.on_screen(ox + it.x + e[0], oy + it.y + e[1], e[2], e[3])) { drawn++; }
+        else { offscreen++; }
+      }
+      ok(drawn > 0, "something is on screen (" + drawn + " props)");
+      ok(offscreen > drawn * 3,
+         "and the great majority is culled (" + offscreen + " skipped, " + drawn + " drawn)");
+      ok(drawn < 200, "fewer than 200 props drawn in a frame (" + drawn + ")");
+
+      // nothing culled should actually have pixels in view
+      var wrong = 0;
+      for (k = 0; k < W.props.length; k++) {
+        it = W.props[k];
+        var ee = G.prop_ext(it);
+        var x = ox + it.x + ee[0], y = oy + it.y + ee[1];
+        var visible = x < 400 && x + ee[2] > 0 && y < 400 && y + ee[3] > 0;
+        if (visible !== G.on_screen(x, y, ee[2], ee[3])) { wrong++; }
+      }
+      ok(wrong === 0, "the cull test agrees with the viewport exactly");
+    }());
+
+    // ---- 8. triggers are reachable --------------------------------------
+    for (k = 0; k < W.talkers.length; k++) {
+      ok(reachable(W.talkers[k]), "talker '" + W.talkers[k].who + "' is reachable");
+    }
+    for (k = 0; k < W.foes.length; k++) {
+      ok(!!G.FOES[W.foes[k].name], "foe '" + W.foes[k].name + "' is in FOES");
+      ok(reachable(W.foes[k]), "foe '" + W.foes[k].name + "' is reachable");
+    }
+
+    // ---- 9. the map is made of the real world ---------------------------
+    (function () {
+      ok(G.WATER.length > 0 && G.DOCKS.length === 3, "the map's sea and docks are world data");
+      moveTo(520, 215);
+      ok(G.current_region() === "Fondasia", "the HUD names Fondasia");
+      moveTo(305, 1300);
+      ok(G.current_region() === "The road south", "and the road between them");
+      moveTo(305, 1560);
+      ok(G.current_region() === "Cape Point", "and Cape Point");
+      moveTo(900, 1790);
+      ok(G.current_region() === "Cape Point", "the dock counts as Cape Point");
+      moveTo(1200, 1800);
+      ok(G.current_region() === "At sea", "and the open channel is at sea");
+      moveTo(1950, 1950);
+      ok(G.current_region() === "Lost Hope", "and the island is Lost Hope");
+      moveTo(1700, 600);
+      ok(G.current_region() === "Eastwood", "and the country east of the river is Eastwood");
+      moveTo(1280, 980);
+      ok(G.current_region() === "Eastwood", "the village counts as Eastwood too");
+      moveTo(520, 215);
+    }());
+
+    // ---- 10. dialogue ----------------------------------------------------
+    for (var who in G.DIALOGUE) {
+      var tree = G.DIALOGUE[who];
+      ok(!!tree.Stage1, who + ": has a Stage1");
+      for (var st in tree) {
+        var node = tree[st];
+        if (node.exit) { continue; }
+        ok(!!(node.opts && node.opts.length), who + "/" + st + ": has options or exits");
+        if (node.opts) {
+          for (var o = 0; o < node.opts.length; o++) {
+            ok(!!tree[node.opts[o].go], who + "/" + st + ": '" + node.opts[o].txt + "' leads somewhere");
+          }
+        }
+      }
+    }
+
+    // ---- 11. movement ----------------------------------------------------
+    (function () {
+      var held = {};
+      G.key_down = function (c) { return held[c] === true; };
+
+      moveTo(430, 470);
+      var sx = G.graphics_X;
+      held[G.KEY.right] = true;
+      for (var i = 0; i < 10; i++) { G.area_move(W); }
+      held[G.KEY.right] = false;
+      ok(G.graphics_X < sx, "holding right scrolls the world west");
+      ok(G.turnside === "right", "facing follows the key");
+
+      moveTo(430, 470);
+      var d0 = [G.graphics_X, G.graphics_Y];
+      held[G.KEY.right] = true; held[G.KEY.up] = true;
+      for (i = 0; i < 10; i++) { G.area_move(W); }
+      held[G.KEY.right] = false; held[G.KEY.up] = false;
+      var dist = Math.sqrt(Math.pow(G.graphics_X - d0[0], 2) + Math.pow(G.graphics_Y - d0[1], 2));
+      ok(dist <= 10 * W.speed + 1, "diagonals are not faster (" + dist.toFixed(1) + ")");
+
+      moveTo(260, 470);                       // walk west into the world edge
+      held[G.KEY.left] = true;
+      for (i = 0; i < 60; i++) { G.area_move(W); }
+      held[G.KEY.left] = false;
+      ok(G.can_stand(W, G.graphics_X, G.graphics_Y), "the west edge stops you outside itself");
+
+      moveTo(700, 1700);                      // walk east off the quay into the sea
+      held[G.KEY.right] = true;
+      for (i = 0; i < 80; i++) { G.area_move(W); }
+      held[G.KEY.right] = false;
+      ok(G.can_stand(W, G.graphics_X, G.graphics_Y), "walking at the sea does not put you in it");
+
+      G.walking = false;
+      moveTo(520, 215);
+    }());
+
+    // ---- 12. combat, icons, health ---------------------------------------
+    (function () {
+      for (var nm in G.FOES) {
+        ok(G.enemy_health[G.FOES[nm].slot] === G.FOES[nm].hp,
+           nm + ": starting health matches its maximum");
+      }
+      G.player_exp = 0; G.LevelUp();
+      ok(G.player_health === G.player_max_health, "a level 1 bar is full");
+      G.player_exp = 320; G.LevelUp();
+      ok(G.level === 6 && G.player_max_health === 170, "level 6 maximum is 170");
+      G.player_exp = 0; G.LevelUp();
+
+      for (var cls in G.MOVES) {
+        ok(G.MOVES[cls].length === 4, cls + ": has four moves");
+        for (var k = 0; k < 4; k++) {
+          ok(typeof G.MOVE_ICONS[G.MOVES[cls][k].icon] === "function",
+             cls + " move '" + G.MOVES[cls][k].name + "' has an icon");
+        }
+      }
+      ok(G.return_page === "World", "combat returns you to the world");
+    }());
+
+    // ---- 13. things fixed earlier, still fixed ---------------------------
+    (function () {
+      ok(G.day_night_on === false, "the day/night cycle is off");
+      ok(G.is_night() === true, "so nocturnal enemies are always out");
+
+      var blades = 0, clumps = 0;
+      for (var k = 0; k < W.props.length; k++) {
+        if (W.props[k].f === "Blade") { blades++; }
+        if (W.props[k].f === "grass" || W.props[k].f === "GrassAt") { clumps++; }
+      }
+      ok(clumps === 0, "no un-expanded grass clumps");
+      ok(blades > 300, blades + " grass blades, each sorting on its own root");
+      ok(G.prop_box({ f: "Blade", x: 0, y: 0, a: [5, 49] }) === null, "a blade never hides you");
+      ok(G.prop_foot({ f: "Tree1", x: 200, y: 200 }) === 507, "a tree's foot line is its base");
+
+      for (k = 0; k < W.props.length; k++) {
+        if (W.props[k].f === "Dock") {
+          ok(W.props[k].z === "back", "a dock stays behind the player");
+        }
+      }
+      ok(G.Player.prototype.draw.toString().indexOf("walking === false") === -1,
+         "the stray standing legs are gone");
+      ok(G.INTRO.length === 10, "the intro is still ten illustrated slides");
+      ok(typeof G.Update === "undefined", "the Daily Update popup is gone");
+      var landmarks = ["Windmill", "Watchtower", "Lighthouse", "Crypt", "Wreck",
+                       "Pine", "Bridge", "Wolf", "Boar", "Altar", "BoneArch"];
+      for (var L = 0; L < landmarks.length; L++) {
+        ok(typeof G[landmarks[L]] === "function", "new art: " + landmarks[L]);
+      }
+    }());
+
+    // ---- 14. the house style: rectangles only -------------------------
+    //
+    // Props may only use a curve if they are drawing a person or a light.
+    // Anything else must be rectangles, so this reads each prop's own source.
+    (function () {
+      var LIGHT = { Torch: 1, Lamp: 1, Brazier: 1, Ferry: 1, Campfire: 1,
+                    Lighthouse: 1, Altar: 1, RunicCircle: 1, CursedTree: 1,
+                    Crypt: 1 };
+      var PEOPLE = { Villager: 1, soldier: 1, skel: 1 };
+      var seen = {}, bad = [];
+      for (var k = 0; k < W.props.length; k++) {
+        var f = W.props[k].f;
+        if (seen[f]) { continue; }
+        seen[f] = true;
+        if (LIGHT[f] || PEOPLE[f]) { continue; }
+        var src = G[f].toString();
+        if (src.indexOf("ellipse(") >= 0 || src.indexOf("beginShape(") >= 0) {
+          bad.push(f);
+        }
+      }
+      ok(bad.length === 0,
+         "every prop is rectangles only, bar people and light" +
+         (bad.length ? " (offenders: " + bad.join(", ") + ")" : ""));
+
+      // the move icons too
+      var ICON_LIGHT = { curse: 1, ward: 1, Curse: 1, "spell dagger": 1, rune: 1 };
+      var ibad = [];
+      for (var nm in G.MOVE_ICONS) {
+        if (ICON_LIGHT[nm]) { continue; }
+        var isrc = G.MOVE_ICONS[nm].toString();
+        if (isrc.indexOf("ellipse(") >= 0 || isrc.indexOf("beginShape(") >= 0) {
+          ibad.push(nm);
+        }
+      }
+      ok(ibad.length === 0,
+         "every move icon is rectangles only, bar its glow" +
+         (ibad.length ? " (offenders: " + ibad.join(", ") + ")" : ""));
+
+      // and the boat, whose only curve should be the steersman
+      var bsrc = G.draw_player_boat.toString();
+      ok((bsrc.split("ellipse(").length - 1) === 1,
+         "the boat is rectangles apart from the head of whoever is in it");
+      ok(bsrc.indexOf("beginShape(") === -1, "the boat hull is rectangles");
+    }());
+
+    // ---- 15. chests, inventory and loot --------------------------------
+    (function () {
+      var k;
+
+      // every chest must be standable-at, or its loot can never be had
+      ok(W.chests.length === G.CHESTS.length, "every chest has a trigger box");
+      var unreachable = [];
+      for (k = 0; k < W.chests.length; k++) {
+        if (!reachable(W.chests[k])) { unreachable.push(G.CHESTS[k].name); }
+      }
+      ok(unreachable.length === 0,
+         "every chest can be walked up to" +
+         (unreachable.length ? " (stranded: " + unreachable.join("; ") + ")" : ""));
+
+      // and every chest must be in the world as a prop, where it stands
+      var drawn = 0;
+      for (k = 0; k < W.props.length; k++) { if (W.props[k].f === "Chest") { drawn++; } }
+      ok(drawn === G.CHESTS.length, "every chest is drawn where it is triggered");
+
+      // loot must name real things
+      var badLoot = [];
+      for (k = 0; k < G.CHESTS.length; k++) {
+        var L = G.CHESTS[k].loot;
+        for (var j = 0; j < L.length; j++) {
+          if (L[j][0] !== "gold" && !G.ITEMS[L[j][0]]) { badLoot.push(L[j][0]); }
+        }
+      }
+      for (var nm in G.FOES) {
+        var FL = G.FOES[nm].loot;
+        ok(!!FL, nm + " carries something");
+        for (j = 0; FL && j < FL.length; j++) {
+          if (FL[j][0] !== "gold" && !G.ITEMS[FL[j][0]]) { badLoot.push(FL[j][0]); }
+        }
+      }
+      ok(badLoot.length === 0,
+         "all loot names a real item" + (badLoot.length ? " (bad: " + badLoot.join(", ") + ")" : ""));
+
+      // every item needs a name and an icon
+      for (var id in G.ITEMS) {
+        ok(!!G.ITEMS[id].name && typeof G.ITEMS[id].icon === "function",
+           "item '" + id + "' has a name and an icon");
+      }
+
+      // opening a chest pays once and only once
+      G.inventory = []; G.gold = 0;
+      for (k = 0; k < G.chest_open.length; k++) { G.chest_open[k] = false; }
+      var first = G.CHESTS[0].loot[0][1];
+      G.open_chest(0);
+      ok(G.gold === first, "opening a chest pays out (" + G.gold + ")");
+      ok(G.chest_open[0] === true, "and the chest stays open");
+      G.open_chest(0);
+      ok(G.gold === first, "opening it again pays nothing");
+      ok(G.chest_prompt(0) === "", "and it stops offering itself");
+
+      // the bag
+      G.inventory = []; G.gold = 0;
+      G.add_item("draught", 2);
+      ok(G.item_count("draught") === 2, "two draughts in the bag");
+      G.player_max_health = 100; G.player_health = 40;
+      ok(G.use_item("draught") === true, "drinking one works");
+      ok(G.player_health === 80, "and heals 40 (" + G.player_health + ")");
+      ok(G.item_count("draught") === 1, "and uses one up");
+      G.player_health = 100;
+      ok(G.use_item("draught") === false, "drinking at full health is refused");
+      ok(G.item_count("draught") === 1, "and wastes nothing");
+
+      // trinkets work by being carried
+      G.inventory = [];
+      ok(G.bonus_dmg() === 0 && G.bonus_soak() === 0, "an empty bag does nothing");
+      G.add_item("whetstone", 1);
+      G.add_item("charm", 1);
+      ok(G.bonus_dmg() === 4, "a whetstone adds 4 damage");
+      ok(G.bonus_soak() === 3, "a charm takes 3 off what you are hit for");
+
+      G.inventory = []; G.gold = 0; G.inv_sel = -1;
+      for (k = 0; k < G.chest_open.length; k++) { G.chest_open[k] = false; }
+    }());
+
+    document.getElementById("out").textContent =
+      lines.join("\n") + "\n\n" + (fails === 0 ? "ALL OK" : fails + " FAILURES");
+    document.title = fails === 0 ? "ALL OK" : fails + " FAILURES";
+  }, 900);
+  </script>
+</body>
+</html>

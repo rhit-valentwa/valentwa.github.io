@@ -37,6 +37,38 @@
       .img-100 { width: 100%; max-width: 100%; object-fit: cover; }
       .research-img { width: 100%; max-width: 300px; height: auto; object-fit: cover; }
       .round { border-radius: 50%; }
+
+      .news {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        background: #fafafa;
+        overflow: hidden;
+      }
+      .news summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 12px 16px;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        user-select: none;
+      }
+      .news summary:hover { background: #e6e6e6; }
+      .news summary::-webkit-details-marker { display: none; }
+      .news-heading { display: inline; margin: 0; }
+      .news-hint { font-size: small; color: #666; font-weight: normal; }
+      .news summary::after {
+        content: "▾";
+        font-size: 1.1em;
+        color: #666;
+        transition: transform 0.15s ease;
+      }
+      .news[open] summary::after { transform: rotate(180deg); }
+      .news-list { margin: 0; padding: 14px 16px 14px 34px; }
+      .news-list li { margin-bottom: 0.4em; }
+      .news-list li:last-child { margin-bottom: 0; }
+      .news-date { font-weight: bold; margin-right: 0.4em; }
     </style>
 
     <script type="text/javascript">
@@ -67,21 +99,22 @@
                 </p>
                 <br>
 
-                <p>I'm a junior at Rose-Hulman Institute of Technology, studying Computer Science with minors in mathematics, imaging, and cognitive science.</p>
+                <p>I'm a senior at Rose-Hulman Institute of Technology, studying Computer Science with minors in mathematics, imaging, and cognitive science.</p>
 
-                <p>My research explores the intersection of human-robot interaction and computer vision, with a focus on developing frameworks that use a visual understanding of a situation to aid computer systems. Some papers are <span class="highlight">highlighted</span>.</p>
+                <p>My research explores the intersection of human-robot interaction and computer vision, with a focus on developing assitive robots. Some papers are <span class="highlight">highlighted</span>.</p>
 
                 <p>
-                  I have had the honor of being mentored by many fantastic researchers, including, but not limited to,
-                  <a href="https://homes.luddy.indiana.edu/djcran/">Dr. David Crandall</a>,
+                  I have had the honor of being mentored by many fantastic researchers, including,
+                  <a href="https://www.ri.cmu.edu/ri-faculty/aaron-steinfeld/">Dr. Aaron Steinfeld</a>,
                   <a href="https://luddy.indiana.edu/contact/profile/?Selma_Sabanovic">Dr. Selma Šabanović</a>,
+                  <a href="https://homes.luddy.indiana.edu/djcran/">Dr. David Crandall</a>,
                   <a href="https://www.unr.edu/cse/people/david-feil-seifer">Dr. David Feil-Siefer</a>, and
                   <a href="https://www.rose-hulman.edu/~wollowsk">Dr. Michael Wollowski</a>.
                 </p>
 
                 <p>I was recently named as a <a href="https://goldwaterscholarship.gov/">Goldwater Scholar</a> for 2026-2027 focusing on Human-Robot Interaction!</p>
-                
-                <p>For the summer of 2026, I am a <a href="https://riss.ri.cmu.edu/">Summer Scholar</a> at Carnegie Mellon University's Robotics Institute, working alongside <a href="https://www.ri.cmu.edu/ri-faculty/aaron-steinfeld/">Dr. Aaron Steinfeld</a> to explore human-robot interaction for blind user navigation.</p>
+
+                <p>I was a 2026 <a href="https://riss.ri.cmu.edu/">Summer Scholar</a> at Carnegie Mellon University's Robotics Institute, working alongside <a href="https://www.ri.cmu.edu/ri-faculty/aaron-steinfeld/">Dr. Aaron Steinfeld</a> to explore human-robot interaction for blind user navigation.</p>
 
                 <p class="name-center">
                   <a href="mailto:valentwa@rose-hulman.edu">Email</a> &nbsp;/&nbsp;
@@ -95,6 +128,24 @@
                 <a href="data/images/profile.png">
                   <img class="img-100 round hoverZoomLink" alt="profile photo" src="data/images/profile.png">
                 </a>
+              </td>
+            </tr>
+          </tbody></table>
+
+          <table class="centered-table"><tbody>
+            <tr>
+              <td class="p20 v-middle" style="width:100%;">
+                <details class="news">
+                  <summary><h2 class="news-heading">News <span class="news-hint">(click to expand)</span></h2></summary>
+                  <ul class="news-list">
+                    <li><span class="news-date">Dec 2026</span> Talk at the CMU <a href="https://www.instagram.com/p/DgvqdFvNY4a/">RoboLaunch seminar</a>.</li>
+                    <li><span class="news-date">Summer 2026</span> <a href="https://riss.ri.cmu.edu/">RISS Summer Scholar</a> at CMU's Robotics Institute.</li>
+                    <li><span class="news-date">May 2026</span> Presented <a href="https://news.iu.edu/luddy/live/news/50441-luddy-faculty-students-excel-at-international">BehaviorKit</a> at <em>HRI 2026</em> in Edinburgh.</li>
+                    <li><span class="news-date">Apr 2026</span> Named a <a href="https://www.rose-hulman.edu/news/2026/junior-william-valentine-named-goldwater-scholar-for-his-research-in-human-robot-interaction.html">Goldwater Scholar</a> for 2026&ndash;2027.</li>
+                    <li><span class="news-date">Jan 2026</span> Featured in a Rose-Hulman story on <a href="https://www.rose-hulman.edu/news/2026/computer-science-faculty-students-explore-power-ai-hands-on-experiences.html">AI in the CS curriculum</a>.</li>
+                    <li><span class="news-date">Sep 2024</span> Selected as a <a href="https://www.rose-hulman.edu/news/2024/rose-research-fellows-expand-to-allow-more-students-to-explore-stem-interests.html">Rose Research Fellow</a>.</li>
+                  </ul>
+                </details>
               </td>
             </tr>
           </tbody></table>

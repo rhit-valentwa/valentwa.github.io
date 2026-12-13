@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Hero Of Fondaisa</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #0b0b0e;
+      overflow: hidden;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* engine.js sets the pixel size; this only stops the canvas being
+       stretched or picking up a baseline gap. */
+    #canvas {
+      display: block;
+      image-rendering: auto;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <script src="../scripts/processing.js"></script>
+
+  <script src="js/engine.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/art2.js"></script>
+  <script src="js/art3.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/areas.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/chests.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/quests.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/intro.js"></script>
+  <script src="js/merge.js"></script>
+  <script src="js/boat.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/cape_point.js"></script>
+  <script src="js/lost_hope.js"></script>
+  <script src="js/main.js"></script>
+
+  <script>RPG.start("canvas");</script>
+
+</body>
+</html>
