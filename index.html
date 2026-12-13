@@ -38,40 +38,25 @@
       .research-img { width: 100%; max-width: 300px; height: auto; object-fit: cover; }
       .round { border-radius: 50%; }
 
-      .news {
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        background: #fafafa;
-        overflow: hidden;
-      }
-      .news summary {
-        cursor: pointer;
-        list-style: none;
-        padding: 12px 16px;
-        background: #f0f0f0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        user-select: none;
-      }
-      .news summary:hover { background: #e6e6e6; }
-      .news summary::-webkit-details-marker { display: none; }
-      .news-heading { display: inline; margin: 0; }
-      .news-hint { font-size: small; color: #666; font-weight: normal; }
-      .news summary::after {
-        content: "▾";
-        font-size: 1.1em;
-        color: #666;
-        transition: transform 0.15s ease;
-      }
-      .news[open] summary::after { transform: rotate(180deg); }
-      .news-list { margin: 0; padding: 14px 16px 14px 34px; }
-      .news-list li { margin-bottom: 0.4em; }
-      .news-list li:last-child { margin-bottom: 0; }
+      .links-row { margin-bottom: 4px; }
+      .news-cell { padding-top: 0; padding-bottom: 8px; }
+      .news-h2 { margin: 0 0 14px; }
+      .news-list { margin: 0; padding: 0; list-style: none; }
+      .news-list li { margin-bottom: 0.4em; padding-left: 1em; text-indent: -1em; }
+      .news-list li::before { content: "- "; }
       .news-date { font-weight: bold; margin-right: 0.4em; }
+      .news-toggle { margin: 0.6em 0 0; font-size: small; }
     </style>
 
     <script type="text/javascript">
+      function news_toggle(e) {
+        e.preventDefault();
+        const more = document.getElementById('news_more');
+        const link = document.getElementById('news_toggle');
+        more.hidden = !more.hidden;
+        link.textContent = more.hidden ? 'click for more' : 'show less';
+      }
+
       function ever_start() {
         const el = document.getElementById('ever_image');
         if (el) el.style.opacity = "1";
@@ -101,8 +86,7 @@
 
                 <p>I'm a senior at Rose-Hulman Institute of Technology, studying Computer Science with minors in mathematics, imaging, and cognitive science.</p>
 
-                <p>My research explores the intersection of human-robot interaction and computer vision, with a focus on developing assitive robots. Some papers are <span class="highlight">highlighted</span>.</p>
-
+                <p>My research sits at the intersection of human-robot interaction and computer vision, building multimodal systems that let robots better understand people's subtle behaviors. My work spans socially assistive robots for older adults and dementia care, assistive navigation support for blind travelers, and understanding human social comfort and social coordination.</p>
                 <p>
                   I have had the honor of being mentored by many fantastic researchers, including,
                   <a href="https://www.ri.cmu.edu/ri-faculty/aaron-steinfeld/">Dr. Aaron Steinfeld</a>,
@@ -116,7 +100,7 @@
 
                 <p>I was a 2026 <a href="https://riss.ri.cmu.edu/">Summer Scholar</a> at Carnegie Mellon University's Robotics Institute, working alongside <a href="https://www.ri.cmu.edu/ri-faculty/aaron-steinfeld/">Dr. Aaron Steinfeld</a> to explore human-robot interaction for blind user navigation.</p>
 
-                <p class="name-center">
+                <p class="name-center links-row">
                   <a href="mailto:valentwa@rose-hulman.edu">Email</a> &nbsp;/&nbsp;
                   <a href="data/cv.pdf">CV</a> &nbsp;/&nbsp;
                   <a href="https://scholar.google.com/citations?user=847iQhcAAAAJ&hl=en">Scholar</a> &nbsp;/&nbsp;
@@ -134,18 +118,21 @@
 
           <table class="centered-table"><tbody>
             <tr>
-              <td class="p20 v-middle" style="width:100%;">
-                <details class="news">
-                  <summary><h2 class="news-heading">News <span class="news-hint">(click to expand)</span></h2></summary>
-                  <ul class="news-list">
-                    <li><span class="news-date">Dec 2026</span> Talk at the CMU <a href="https://www.instagram.com/p/DgvqdFvNY4a/">RoboLaunch seminar</a>.</li>
-                    <li><span class="news-date">Summer 2026</span> <a href="https://riss.ri.cmu.edu/">RISS Summer Scholar</a> at CMU's Robotics Institute.</li>
-                    <li><span class="news-date">May 2026</span> Presented <a href="https://news.iu.edu/luddy/live/news/50441-luddy-faculty-students-excel-at-international">BehaviorKit</a> at <em>HRI 2026</em> in Edinburgh.</li>
-                    <li><span class="news-date">Apr 2026</span> Named a <a href="https://www.rose-hulman.edu/news/2026/junior-william-valentine-named-goldwater-scholar-for-his-research-in-human-robot-interaction.html">Goldwater Scholar</a> for 2026&ndash;2027.</li>
-                    <li><span class="news-date">Jan 2026</span> Featured in a Rose-Hulman story on <a href="https://www.rose-hulman.edu/news/2026/computer-science-faculty-students-explore-power-ai-hands-on-experiences.html">AI in the CS curriculum</a>.</li>
-                    <li><span class="news-date">Sep 2024</span> Selected as a <a href="https://www.rose-hulman.edu/news/2024/rose-research-fellows-expand-to-allow-more-students-to-explore-stem-interests.html">Rose Research Fellow</a>.</li>
-                  </ul>
-                </details>
+              <td class="p20 v-middle news-cell" style="width:100%;">
+                <h2 class="news-h2">News</h2>
+                <ul class="news-list">
+                  <li><span class="news-date">Dec 2026</span> Talk at the CMU <a href="https://www.instagram.com/p/DgvqdFvNY4a/">RoboLaunch seminar</a>.</li>
+                  <li><span class="news-date">Summer 2026</span> <a href="https://riss.ri.cmu.edu/">RISS Summer Scholar</a> at CMU's Robotics Institute.</li>
+                  <li><span class="news-date">May 2026</span> Presented <a href="https://news.iu.edu/luddy/live/news/50441-luddy-faculty-students-excel-at-international">BehaviorKit</a> at <em>HRI 2026</em> in Edinburgh.</li>
+                </ul>
+                <ul class="news-list" id="news_more" hidden>
+                  <li><span class="news-date">Apr 2026</span> Named a <a href="https://www.rose-hulman.edu/news/2026/junior-william-valentine-named-goldwater-scholar-for-his-research-in-human-robot-interaction.html">Goldwater Scholar</a> for 2026&ndash;2027.</li>
+                  <li><span class="news-date">Jan 2026</span> Featured in a Rose-Hulman story on <a href="https://www.rose-hulman.edu/news/2026/computer-science-faculty-students-explore-power-ai-hands-on-experiences.html">AI in the CS curriculum</a>.</li>
+                  <li><span class="news-date">Sep 2024</span> Selected as a <a href="https://www.rose-hulman.edu/news/2024/rose-research-fellows-expand-to-allow-more-students-to-explore-stem-interests.html">Rose Research Fellow</a>.</li>
+                </ul>
+                <p class="news-toggle">
+                  <a href="#" id="news_toggle" onclick="news_toggle(event)">click for more</a>
+                </p>
               </td>
             </tr>
           </tbody></table>
@@ -154,9 +141,6 @@
             <tr>
               <td class="p20 v-middle" style="width:100%;">
                 <h2>Research</h2>
-                <p>
-                  My research projects explore computer vision and real-time perception systems, from creating explainable models for emotion recognition and refining pose-alignment techniques for cooperative vehicle perception to leveraging computational tools to address markers of neurological disease. My work emphasizes explainability, precision, and practical applications in real-world environments.
-                </p>
               </td>
             </tr>
           </tbody></table>
